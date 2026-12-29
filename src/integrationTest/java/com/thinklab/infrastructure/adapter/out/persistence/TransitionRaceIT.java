@@ -1,5 +1,6 @@
 package com.thinklab.infrastructure.adapter.out.persistence;
 
+import com.thinklab.kit.test.Containers;
 import com.thinklab.application.usecase.ControlNodeUseCase;
 import com.thinklab.domain.exception.InvalidNodeStatusException;
 import com.thinklab.domain.model.ElementStatus;
@@ -31,7 +32,7 @@ class TransitionRaceIT implements TestPropertyProvider {
 
     @Override
     public Map<String, String> getProperties() {
-        return Map.of("mongodb.uri", MongoContainer.uri(DATABASE));
+        return Map.of("mongodb.uri", Containers.mongoUri(DATABASE));
     }
 
     @Inject NodeRepository nodes;
