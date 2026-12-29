@@ -1,10 +1,7 @@
 package com.thinklab.infrastructure.adapter.out.persistence.repository;
 
-import com.mongodb.ErrorCategory;
-import com.mongodb.MongoWriteException;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
-import com.mongodb.reactivestreams.client.MongoClient;
 import com.mongodb.reactivestreams.client.MongoCollection;
 import com.thinklab.domain.exception.DuplicateNodeException;
 import com.thinklab.domain.exception.InvalidNodeStatusException;
@@ -16,7 +13,8 @@ import com.thinklab.domain.repository.NodeRepository;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.AuditEntryDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NodeDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NodeDocument.NodePersistenceMapper;
-import io.micronaut.context.annotation.Property;
+import com.thinklab.kit.data.MongoFailures;
+import com.thinklab.kit.data.ServiceDatabase;
 import jakarta.inject.Singleton;
 import org.bson.conversions.Bson;
 import org.slf4j.Logger;
@@ -36,6 +34,7 @@ import java.util.UUID;
 @Singleton
 public class NodeMongoRepositoryAdapter implements NodeRepository {
 
+    static final String COLLECTION_NAME = "nodes";
     private static final Logger log = LoggerFactory.getLogger(NodeMongoRepositoryAdapter.class);
     private static final String FIELD_ID = "_id";
     private static final String FIELD_ORGANISATION = "organisationId";
@@ -43,18 +42,14 @@ public class NodeMongoRepositoryAdapter implements NodeRepository {
     private static final String FIELD_UPDATED_AT = "updatedAt";
     private static final String FIELD_AUDIT_TRAIL = "auditTrail";
 
-    private final MongoClient mongoClient;
-    private final String database;
+    private final ServiceDatabase database;
 
-    public NodeMongoRepositoryAdapter(MongoClient mongoClient, @Property(name = "mongodb.uri") String mongoUri) {
-        this.mongoClient = mongoClient;
-        this.database = MongoSupport.database(mongoUri);
+    public NodeMongoRepositoryAdapter(ServiceDatabase database) {
+        this.database = database;
     }
 
     private MongoCollection<NodeDocument> getCollection() {
-        return mongoClient.getDatabase(database)
-                .getCollection(MongoSupport.NODES_COLLECTION, NodeDocument.class)
-                .withCodecRegistry(MongoSupport.POJO_CODEC_REGISTRY);
+        return database.collection(COLLECTION_NAME, NodeDocument.class);
     }
 
     @Override
@@ -62,15 +57,9 @@ public class NodeMongoRepositoryAdapter implements NodeRepository {
         log.debug("[PERSISTENCE] Monolithic create for Node Aggregate: {}", node.getId());
         return Mono.from(getCollection().insertOne(NodePersistenceMapper.toDocument(node)))
                 .map(result -> node)
-                .onErrorMap(NodeMongoRepositoryAdapter::isDuplicateNodeKey, e -> new DuplicateNodeException(String.format(
+                .onErrorMap(e -> MongoFailures.isDuplicateKey(e, NodeIndexes.NODE_KEY), e -> new DuplicateNodeException(String.format(
                         "A Node already exists for organisation [%s], type [%s] and externalId [%s].",
                         node.getOrganisationId(), node.getNodeType(), node.getExternalId())));
-    }
-
-    private static boolean isDuplicateNodeKey(Throwable error) {
-        return error instanceof MongoWriteException write
-                && write.getError().getCategory() == ErrorCategory.DUPLICATE_KEY
-                && write.getError().getMessage().contains(TopologyIndexInitializer.NODE_KEY_INDEX);
     }
 
     @Override

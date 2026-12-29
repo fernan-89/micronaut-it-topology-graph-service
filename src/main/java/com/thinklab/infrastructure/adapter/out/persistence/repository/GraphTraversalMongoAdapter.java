@@ -3,11 +3,10 @@ package com.thinklab.infrastructure.adapter.out.persistence.repository;
 import com.mongodb.client.model.Aggregates;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.GraphLookupOptions;
-import com.mongodb.reactivestreams.client.MongoClient;
 import com.thinklab.domain.model.ElementStatus;
 import com.thinklab.domain.model.TraversalDirection;
 import com.thinklab.domain.port.GraphTraversalPort;
-import io.micronaut.context.annotation.Property;
+import com.thinklab.kit.data.ServiceDatabase;
 import jakarta.inject.Singleton;
 import org.bson.Document;
 import org.bson.conversions.Bson;
@@ -29,12 +28,10 @@ public class GraphTraversalMongoAdapter implements GraphTraversalPort {
     private static final String DOWNSTREAM_FIELD = "downstream";
     private static final String UPSTREAM_FIELD = "upstream";
 
-    private final MongoClient mongoClient;
-    private final String database;
+    private final ServiceDatabase database;
 
-    public GraphTraversalMongoAdapter(MongoClient mongoClient, @Property(name = "mongodb.uri") String mongoUri) {
-        this.mongoClient = mongoClient;
-        this.database = MongoSupport.database(mongoUri);
+    public GraphTraversalMongoAdapter(ServiceDatabase database) {
+        this.database = database;
     }
 
     @Override
@@ -45,13 +42,13 @@ public class GraphTraversalMongoAdapter implements GraphTraversalPort {
         List<Bson> pipeline = new ArrayList<>();
         pipeline.add(Aggregates.match(Filters.and(Filters.eq("_id", startNodeId), Filters.eq("organisationId", organisationId))));
         if (direction != TraversalDirection.UPSTREAM) {
-            pipeline.add(Aggregates.graphLookup(MongoSupport.EDGES_COLLECTION, "$_id", "targetNodeId", "sourceNodeId", DOWNSTREAM_FIELD, options));
+            pipeline.add(Aggregates.graphLookup(EdgeMongoRepositoryAdapter.COLLECTION_NAME, "$_id", "targetNodeId", "sourceNodeId", DOWNSTREAM_FIELD, options));
         }
         if (direction != TraversalDirection.DOWNSTREAM) {
-            pipeline.add(Aggregates.graphLookup(MongoSupport.EDGES_COLLECTION, "$_id", "sourceNodeId", "targetNodeId", UPSTREAM_FIELD, options));
+            pipeline.add(Aggregates.graphLookup(EdgeMongoRepositoryAdapter.COLLECTION_NAME, "$_id", "sourceNodeId", "targetNodeId", UPSTREAM_FIELD, options));
         }
 
-        return Mono.from(mongoClient.getDatabase(database).getCollection(MongoSupport.NODES_COLLECTION)
+        return Mono.from(database.collection(NodeMongoRepositoryAdapter.COLLECTION_NAME)
                         .aggregate(pipeline).first())
                 .map(doc -> new TraversalResult(hops(doc, DOWNSTREAM_FIELD), hops(doc, UPSTREAM_FIELD)))
                 .defaultIfEmpty(new TraversalResult(List.of(), List.of()));

@@ -17,6 +17,7 @@ import com.thinklab.domain.model.ElementStatus;
 import com.thinklab.domain.model.Node;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NodeDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NodeDocument.NodePersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
 import org.bson.BsonDocument;
 import org.bson.BsonObjectId;
 import org.bson.codecs.configuration.CodecRegistries;
@@ -69,7 +70,7 @@ class NodeMongoRepositoryAdapterTest {
         when(mongoClient.getDatabase("topology_db")).thenReturn(mongoDatabase);
         when(mongoDatabase.getCollection("nodes", NodeDocument.class)).thenReturn(mongoCollection);
         when(mongoCollection.withCodecRegistry(any())).thenReturn(mongoCollection);
-        adapter = new NodeMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017/topology_db");
+        adapter = new NodeMongoRepositoryAdapter(new ServiceDatabase(mongoClient, "mongodb://localhost:27017/topology_db"));
         organisationId = UUID.randomUUID();
         node = Node.createNew(UUID.randomUUID(), organisationId, "ASSET", UUID.randomUUID(), "sw", Map.of("rack", "A"), "ops");
     }

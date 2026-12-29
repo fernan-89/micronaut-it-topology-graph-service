@@ -1,10 +1,7 @@
 package com.thinklab.infrastructure.adapter.out.persistence.repository;
 
-import com.mongodb.ErrorCategory;
-import com.mongodb.MongoWriteException;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
-import com.mongodb.reactivestreams.client.MongoClient;
 import com.mongodb.reactivestreams.client.MongoCollection;
 import com.thinklab.domain.exception.DuplicateEdgeException;
 import com.thinklab.domain.exception.EdgeNotFoundException;
@@ -16,7 +13,8 @@ import com.thinklab.domain.repository.EdgeRepository;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.AuditEntryDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.EdgeDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.EdgeDocument.EdgePersistenceMapper;
-import io.micronaut.context.annotation.Property;
+import com.thinklab.kit.data.MongoFailures;
+import com.thinklab.kit.data.ServiceDatabase;
 import jakarta.inject.Singleton;
 import org.bson.conversions.Bson;
 import org.slf4j.Logger;
@@ -33,21 +31,18 @@ import java.util.UUID;
 @Singleton
 public class EdgeMongoRepositoryAdapter implements EdgeRepository {
 
+    static final String COLLECTION_NAME = "edges";
     private static final Logger log = LoggerFactory.getLogger(EdgeMongoRepositoryAdapter.class);
     private static final String FIELD_ID = "_id";
 
-    private final MongoClient mongoClient;
-    private final String database;
+    private final ServiceDatabase database;
 
-    public EdgeMongoRepositoryAdapter(MongoClient mongoClient, @Property(name = "mongodb.uri") String mongoUri) {
-        this.mongoClient = mongoClient;
-        this.database = MongoSupport.database(mongoUri);
+    public EdgeMongoRepositoryAdapter(ServiceDatabase database) {
+        this.database = database;
     }
 
     private MongoCollection<EdgeDocument> getCollection() {
-        return mongoClient.getDatabase(database)
-                .getCollection(MongoSupport.EDGES_COLLECTION, EdgeDocument.class)
-                .withCodecRegistry(MongoSupport.POJO_CODEC_REGISTRY);
+        return database.collection(COLLECTION_NAME, EdgeDocument.class);
     }
 
     @Override
@@ -55,15 +50,9 @@ public class EdgeMongoRepositoryAdapter implements EdgeRepository {
         log.debug("[PERSISTENCE] Monolithic create for Edge Aggregate: {}", edge.getId());
         return Mono.from(getCollection().insertOne(EdgePersistenceMapper.toDocument(edge)))
                 .map(result -> edge)
-                .onErrorMap(EdgeMongoRepositoryAdapter::isDuplicateEdgeKey, e -> new DuplicateEdgeException(String.format(
+                .onErrorMap(e -> MongoFailures.isDuplicateKey(e, EdgeIndexes.EDGE_KEY), e -> new DuplicateEdgeException(String.format(
                         "An Edge [%s] already exists from node [%s] to node [%s] for organisation [%s].",
                         edge.getRelationshipType(), edge.getSourceNodeId(), edge.getTargetNodeId(), edge.getOrganisationId())));
-    }
-
-    private static boolean isDuplicateEdgeKey(Throwable error) {
-        return error instanceof MongoWriteException write
-                && write.getError().getCategory() == ErrorCategory.DUPLICATE_KEY
-                && write.getError().getMessage().contains(TopologyIndexInitializer.EDGE_KEY_INDEX);
     }
 
     @Override

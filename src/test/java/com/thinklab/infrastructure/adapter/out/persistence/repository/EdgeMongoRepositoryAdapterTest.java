@@ -17,6 +17,7 @@ import com.thinklab.domain.model.Edge;
 import com.thinklab.domain.model.ElementStatus;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.EdgeDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.EdgeDocument.EdgePersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
 import org.bson.BsonDocument;
 import org.bson.BsonObjectId;
 import org.bson.codecs.configuration.CodecRegistries;
@@ -67,7 +68,7 @@ class EdgeMongoRepositoryAdapterTest {
         when(mongoClient.getDatabase("topology_db")).thenReturn(mongoDatabase);
         when(mongoDatabase.getCollection("edges", EdgeDocument.class)).thenReturn(mongoCollection);
         when(mongoCollection.withCodecRegistry(any())).thenReturn(mongoCollection);
-        adapter = new EdgeMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017/topology_db");
+        adapter = new EdgeMongoRepositoryAdapter(new ServiceDatabase(mongoClient, "mongodb://localhost:27017/topology_db"));
         organisationId = UUID.randomUUID();
         edge = Edge.createNew(UUID.randomUUID(), organisationId, "DEPENDS_ON", UUID.randomUUID(), UUID.randomUUID(), "ops");
     }
