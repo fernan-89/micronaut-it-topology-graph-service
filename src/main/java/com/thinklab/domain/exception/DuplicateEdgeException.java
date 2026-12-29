@@ -1,5 +1,7 @@
 package com.thinklab.domain.exception;
 
+import com.thinklab.kit.domain.BusinessException;
+
 /**
  * Domain Exception: an Edge with the same {@code (organisationId, relationshipType, sourceNodeId,
  * targetNodeId)} already exists (ADR-032).
