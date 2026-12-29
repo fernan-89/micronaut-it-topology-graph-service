@@ -17,13 +17,13 @@ The graph lives in MongoDB and the impact set is computed with `$graphLookup`, n
 (ADR-030). Each relationship is stored once and traversed in either direction with two separate passes,
 tenant-isolated and ACTIVE-only at every hop (ADR-031).
 
-Built with Java 21 and Micronaut 4.4.2 on a strict Hexagonal Architecture and a fully reactive stack
+Built with Java 25 and Micronaut 5 on a strict Hexagonal Architecture and a fully reactive stack
 (Project Reactor, reactive MongoDB driver).
 
 ## Technology Stack
 
-* **Runtime:** Java 21 LTS
-* **Framework:** Micronaut 4.4.2 (AOT optimized, reflection-free DI and Serde)
+* **Runtime:** Java 25 LTS
+* **Framework:** Micronaut 5 (AOT optimized, reflection-free DI and Serde)
 * **Reactive Engine:** Project Reactor (Mono / Flux)
 * **Persistence:** Reactive MongoDB (`thinklab_topology_graph_db`, collections `nodes` and `edges`), BSON UUID standard representation, unique node/edge keys and two traversal indexes
 * **Graph traversal:** MongoDB `$graphLookup`, bounded by `maxHops` (default 3, cap 10)
