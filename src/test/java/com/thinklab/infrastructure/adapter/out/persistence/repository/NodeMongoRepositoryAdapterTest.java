@@ -145,16 +145,16 @@ class NodeMongoRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("findAllByOrganisationId always filters by tenant and adds nodeType/status when given")
+    @DisplayName("findAllByOrganisationId always filters by tenant and adds nodeType, externalId and status when given")
     void findAllFilters() {
         findReturning(Flux.just(NodePersistenceMapper.toDocument(node)));
 
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, "ASSET", ElementStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, "ASSET", node.getExternalId(), ElementStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
 
         ArgumentCaptor<Bson> captor = ArgumentCaptor.forClass(Bson.class);
         verify(mongoCollection).find(captor.capture());
         String rendered = render(captor.getValue()).toJson();
-        assertTrue(rendered.contains("organisationId") && rendered.contains("ASSET") && rendered.contains("ACTIVE"));
+        assertTrue(rendered.contains("organisationId") && rendered.contains("ASSET") && rendered.contains("externalId") && rendered.contains("ACTIVE"));
     }
 
     @Test
@@ -162,12 +162,12 @@ class NodeMongoRepositoryAdapterTest {
     void findAllTenantOnly() {
         findReturning(Flux.empty());
 
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null, null, PageRequest.first()).flatMapIterable(Page::items)).verifyComplete();
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null, null, null, PageRequest.first()).flatMapIterable(Page::items)).verifyComplete();
 
         ArgumentCaptor<Bson> captor = ArgumentCaptor.forClass(Bson.class);
         verify(mongoCollection).find(captor.capture());
         String rendered = render(captor.getValue()).toJson();
-        assertTrue(rendered.contains("organisationId") && !rendered.contains("nodeType") && !rendered.contains("status"));
+        assertTrue(rendered.contains("organisationId") && !rendered.contains("nodeType") && !rendered.contains("externalId") && !rendered.contains("status"));
     }
 
     @Test

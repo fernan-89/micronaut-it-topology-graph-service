@@ -188,15 +188,29 @@ class TopologyPersistenceIT implements TestPropertyProvider {
     }
 
     @Test
+    @DisplayName("the node of a thing is found by the id the thing has in its own registry, only within the organisation")
+    void nodeByExternalId() {
+        UUID organisation = UUID.randomUUID();
+        UUID asset = UUID.randomUUID();
+        Node node = nodes.create(Node.createNew(UUID.randomUUID(), organisation, "ASSET", asset, "sw", Map.of(), EXECUTOR)).block();
+        nodes.create(Node.createNew(UUID.randomUUID(), organisation, "ASSET", UUID.randomUUID(), "other", Map.of(), EXECUTOR)).block();
+        nodes.create(Node.createNew(UUID.randomUUID(), UUID.randomUUID(), "ASSET", asset, "elsewhere", Map.of(), EXECUTOR)).block();
+
+        Page<Node> found = nodes.findAllByOrganisationId(organisation, null, asset, null, PageRequest.first()).block();
+
+        assertEquals(List.of(node.getId()), found.items().stream().map(Node::getId).toList());
+    }
+
+    @Test
     @DisplayName("the list comes in parts, newest first: what is created in between repeats nothing and leaves nothing out")
     void nodesInParts() {
         UUID organisation = UUID.randomUUID();
         List<UUID> stored = Flux.range(0, 5).delayElements(Duration.ofMillis(5)).concatMap(i -> nodes.create(Node.createNew(UUID.randomUUID(), organisation, "ASSET", UUID.randomUUID(), "sw", Map.of(), EXECUTOR))).map(Node::getId).collectList().block();
 
-        Page<Node> first = nodes.findAllByOrganisationId(organisation, null, null, PageRequest.of(2, null)).block();
+        Page<Node> first = nodes.findAllByOrganisationId(organisation, null, null, null, PageRequest.of(2, null)).block();
         nodes.create(Node.createNew(UUID.randomUUID(), organisation, "ASSET", UUID.randomUUID(), "sw", Map.of(), EXECUTOR)).block();
-        Page<Node> second = nodes.findAllByOrganisationId(organisation, null, null, PageRequest.of(2, first.next())).block();
-        Page<Node> last = nodes.findAllByOrganisationId(organisation, null, null, PageRequest.of(2, second.next())).block();
+        Page<Node> second = nodes.findAllByOrganisationId(organisation, null, null, null, PageRequest.of(2, first.next())).block();
+        Page<Node> last = nodes.findAllByOrganisationId(organisation, null, null, null, PageRequest.of(2, second.next())).block();
 
         List<UUID> read = Stream.of(first, second, last).flatMap(part -> part.items().stream()).map(Node::getId).toList();
         assertEquals(stored.reversed(), read);

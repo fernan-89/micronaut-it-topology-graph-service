@@ -21,7 +21,7 @@ public class RetrieveNodesUseCase {
         this.nodeRepository = nodeRepository;
     }
 
-    public Mono<Page<NodeResponse>> execute(UUID organisationId, String nodeType, ElementStatus status, PageRequest part) {
-        return nodeRepository.findAllByOrganisationId(organisationId, nodeType, status, part).map(page -> page.map(TopologyMapper::toResponse));
+    public Mono<Page<NodeResponse>> execute(UUID organisationId, String nodeType, UUID externalId, ElementStatus status, PageRequest part) {
+        return nodeRepository.findAllByOrganisationId(organisationId, nodeType, externalId, status, part).map(page -> page.map(TopologyMapper::toResponse));
     }
 }
