@@ -1,10 +1,7 @@
 package com.thinklab.infrastructure.adapter.out.persistence.repository;
 
-import com.mongodb.ErrorCategory;
-import com.mongodb.MongoWriteException;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
-import com.mongodb.reactivestreams.client.MongoClient;
 import com.mongodb.reactivestreams.client.MongoCollection;
 import com.thinklab.domain.exception.DuplicateNodeException;
 import com.thinklab.domain.exception.InvalidNodeStatusException;
@@ -16,7 +13,12 @@ import com.thinklab.domain.repository.NodeRepository;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.AuditEntryDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NodeDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NodeDocument.NodePersistenceMapper;
-import io.micronaut.context.annotation.Property;
+import com.thinklab.kit.data.ListOrder;
+import com.thinklab.kit.data.MongoFailures;
+import com.thinklab.kit.data.MongoPages;
+import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import jakarta.inject.Singleton;
 import org.bson.conversions.Bson;
 import org.slf4j.Logger;
@@ -36,6 +38,8 @@ import java.util.UUID;
 @Singleton
 public class NodeMongoRepositoryAdapter implements NodeRepository {
 
+    static final String COLLECTION_NAME = "nodes";
+    static final ListOrder<NodeDocument> NEWEST_FIRST = ListOrder.descending("createdAt", NodeDocument::getCreatedAt, NodeDocument::getId);
     private static final Logger log = LoggerFactory.getLogger(NodeMongoRepositoryAdapter.class);
     private static final String FIELD_ID = "_id";
     private static final String FIELD_ORGANISATION = "organisationId";
@@ -43,18 +47,14 @@ public class NodeMongoRepositoryAdapter implements NodeRepository {
     private static final String FIELD_UPDATED_AT = "updatedAt";
     private static final String FIELD_AUDIT_TRAIL = "auditTrail";
 
-    private final MongoClient mongoClient;
-    private final String database;
+    private final ServiceDatabase database;
 
-    public NodeMongoRepositoryAdapter(MongoClient mongoClient, @Property(name = "mongodb.uri") String mongoUri) {
-        this.mongoClient = mongoClient;
-        this.database = MongoSupport.database(mongoUri);
+    public NodeMongoRepositoryAdapter(ServiceDatabase database) {
+        this.database = database;
     }
 
     private MongoCollection<NodeDocument> getCollection() {
-        return mongoClient.getDatabase(database)
-                .getCollection(MongoSupport.NODES_COLLECTION, NodeDocument.class)
-                .withCodecRegistry(MongoSupport.POJO_CODEC_REGISTRY);
+        return database.collection(COLLECTION_NAME, NodeDocument.class);
     }
 
     @Override
@@ -62,15 +62,9 @@ public class NodeMongoRepositoryAdapter implements NodeRepository {
         log.debug("[PERSISTENCE] Monolithic create for Node Aggregate: {}", node.getId());
         return Mono.from(getCollection().insertOne(NodePersistenceMapper.toDocument(node)))
                 .map(result -> node)
-                .onErrorMap(NodeMongoRepositoryAdapter::isDuplicateNodeKey, e -> new DuplicateNodeException(String.format(
+                .onErrorMap(e -> MongoFailures.isDuplicateKey(e, NodeIndexes.NODE_KEY), e -> new DuplicateNodeException(String.format(
                         "A Node already exists for organisation [%s], type [%s] and externalId [%s].",
                         node.getOrganisationId(), node.getNodeType(), node.getExternalId())));
-    }
-
-    private static boolean isDuplicateNodeKey(Throwable error) {
-        return error instanceof MongoWriteException write
-                && write.getError().getCategory() == ErrorCategory.DUPLICATE_KEY
-                && write.getError().getMessage().contains(TopologyIndexInitializer.NODE_KEY_INDEX);
     }
 
     @Override
@@ -79,7 +73,7 @@ public class NodeMongoRepositoryAdapter implements NodeRepository {
     }
 
     @Override
-    public Flux<Node> findAllByOrganisationId(UUID organisationId, String nodeType, ElementStatus status) {
+    public Mono<Page<Node>> findAllByOrganisationId(UUID organisationId, String nodeType, ElementStatus status, PageRequest part) {
         List<Bson> filters = new ArrayList<>();
         filters.add(Filters.eq(FIELD_ORGANISATION, organisationId));
         if (nodeType != null) {
@@ -88,7 +82,7 @@ public class NodeMongoRepositoryAdapter implements NodeRepository {
         if (status != null) {
             filters.add(Filters.eq(FIELD_STATUS, status.name()));
         }
-        return Flux.from(getCollection().find(Filters.and(filters))).map(NodePersistenceMapper::toDomain);
+        return MongoPages.read(getCollection(), Filters.and(filters), NEWEST_FIRST, part, FIELD_AUDIT_TRAIL).map(page -> page.map(NodePersistenceMapper::toDomain));
     }
 
     @Override

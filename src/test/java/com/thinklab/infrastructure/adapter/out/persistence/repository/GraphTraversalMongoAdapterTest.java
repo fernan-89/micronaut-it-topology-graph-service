@@ -8,6 +8,7 @@ import com.mongodb.reactivestreams.client.MongoDatabase;
 import com.thinklab.domain.model.TraversalDirection;
 import com.thinklab.domain.port.GraphTraversalPort.EdgeHop;
 import com.thinklab.domain.port.GraphTraversalPort.TraversalResult;
+import com.thinklab.kit.data.ServiceDatabase;
 import org.bson.BsonDocument;
 import org.bson.Document;
 import org.bson.codecs.configuration.CodecRegistries;
@@ -24,6 +25,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -45,9 +47,10 @@ class GraphTraversalMongoAdapterTest {
         nodes = mock(MongoCollection.class);
         aggregate = mock(AggregatePublisher.class);
         when(client.getDatabase("topology_db")).thenReturn(database);
-        when(database.getCollection("nodes")).thenReturn(nodes);
+        when(database.getCollection("nodes", Document.class)).thenReturn(nodes);
+        when(nodes.withCodecRegistry(any())).thenReturn(nodes);
         when(nodes.aggregate(anyList())).thenReturn(aggregate);
-        adapter = new GraphTraversalMongoAdapter(client, "mongodb://localhost:27017/topology_db");
+        adapter = new GraphTraversalMongoAdapter(new ServiceDatabase(client, "mongodb://localhost:27017/topology_db"));
         organisationId = UUID.randomUUID();
         start = UUID.randomUUID();
     }

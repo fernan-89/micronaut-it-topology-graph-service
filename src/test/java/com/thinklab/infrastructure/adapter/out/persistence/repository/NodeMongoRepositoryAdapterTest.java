@@ -17,6 +17,9 @@ import com.thinklab.domain.model.ElementStatus;
 import com.thinklab.domain.model.Node;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NodeDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NodeDocument.NodePersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.bson.BsonDocument;
 import org.bson.BsonObjectId;
 import org.bson.codecs.configuration.CodecRegistries;
@@ -41,6 +44,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Answers.RETURNS_SELF;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -69,7 +73,7 @@ class NodeMongoRepositoryAdapterTest {
         when(mongoClient.getDatabase("topology_db")).thenReturn(mongoDatabase);
         when(mongoDatabase.getCollection("nodes", NodeDocument.class)).thenReturn(mongoCollection);
         when(mongoCollection.withCodecRegistry(any())).thenReturn(mongoCollection);
-        adapter = new NodeMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017/topology_db");
+        adapter = new NodeMongoRepositoryAdapter(new ServiceDatabase(mongoClient, "mongodb://localhost:27017/topology_db"));
         organisationId = UUID.randomUUID();
         node = Node.createNew(UUID.randomUUID(), organisationId, "ASSET", UUID.randomUUID(), "sw", Map.of("rack", "A"), "ops");
     }
@@ -83,7 +87,7 @@ class NodeMongoRepositoryAdapterTest {
     }
 
     private FindPublisher<NodeDocument> findReturning(Flux<NodeDocument> documents) {
-        FindPublisher<NodeDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<NodeDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         doAnswer(invocation -> {
             org.reactivestreams.Subscriber<NodeDocument> subscriber = invocation.getArgument(0);
@@ -132,7 +136,7 @@ class NodeMongoRepositoryAdapterTest {
     @Test
     @DisplayName("findById maps the document back, or completes empty")
     void findById() {
-        FindPublisher<NodeDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<NodeDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         when(publisher.first()).thenReturn(Mono.just(NodePersistenceMapper.toDocument(node))).thenReturn(Mono.empty());
 
@@ -145,7 +149,7 @@ class NodeMongoRepositoryAdapterTest {
     void findAllFilters() {
         findReturning(Flux.just(NodePersistenceMapper.toDocument(node)));
 
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, "ASSET", ElementStatus.ACTIVE)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, "ASSET", ElementStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
 
         ArgumentCaptor<Bson> captor = ArgumentCaptor.forClass(Bson.class);
         verify(mongoCollection).find(captor.capture());
@@ -158,7 +162,7 @@ class NodeMongoRepositoryAdapterTest {
     void findAllTenantOnly() {
         findReturning(Flux.empty());
 
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null, null)).verifyComplete();
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null, null, PageRequest.first()).flatMapIterable(Page::items)).verifyComplete();
 
         ArgumentCaptor<Bson> captor = ArgumentCaptor.forClass(Bson.class);
         verify(mongoCollection).find(captor.capture());

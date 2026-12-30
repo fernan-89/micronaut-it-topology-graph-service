@@ -4,8 +4,10 @@ import com.thinklab.application.dto.response.EdgeResponse;
 import com.thinklab.application.mapper.TopologyMapper;
 import com.thinklab.domain.model.ElementStatus;
 import com.thinklab.domain.repository.EdgeRepository;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import jakarta.inject.Singleton;
-import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.UUID;
 
@@ -19,7 +21,7 @@ public class RetrieveEdgesUseCase {
         this.edgeRepository = edgeRepository;
     }
 
-    public Flux<EdgeResponse> execute(UUID organisationId, String relationshipType, UUID nodeId, ElementStatus status) {
-        return edgeRepository.findAllByOrganisationId(organisationId, relationshipType, nodeId, status).map(TopologyMapper::toResponse);
+    public Mono<Page<EdgeResponse>> execute(UUID organisationId, String relationshipType, UUID nodeId, ElementStatus status, PageRequest part) {
+        return edgeRepository.findAllByOrganisationId(organisationId, relationshipType, nodeId, status, part).map(page -> page.map(TopologyMapper::toResponse));
     }
 }

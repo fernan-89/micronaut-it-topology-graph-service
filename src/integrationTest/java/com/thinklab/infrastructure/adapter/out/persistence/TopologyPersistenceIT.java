@@ -1,5 +1,7 @@
 package com.thinklab.infrastructure.adapter.out.persistence;
 
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import com.thinklab.kit.test.Containers;
 import com.mongodb.reactivestreams.client.MongoClient;
 import com.thinklab.application.dto.response.BlastRadiusResponse;
@@ -22,10 +24,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import reactor.core.publisher.Flux;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -181,5 +185,37 @@ class TopologyPersistenceIT implements TestPropertyProvider {
             repository.updateInfo(node.getId(), "sw-2", Map.of(), node.update("sw-2", Map.of(), EXECUTOR)).block();
             repository.updateStatus(node.getId(), ElementStatus.RETIRED, node.retire(EXECUTOR)).block();
         }
+    }
+
+    @Test
+    @DisplayName("the list comes in parts, newest first: what is created in between repeats nothing and leaves nothing out")
+    void nodesInParts() {
+        UUID organisation = UUID.randomUUID();
+        List<UUID> stored = Flux.range(0, 5).delayElements(Duration.ofMillis(5)).concatMap(i -> nodes.create(Node.createNew(UUID.randomUUID(), organisation, "ASSET", UUID.randomUUID(), "sw", Map.of(), EXECUTOR))).map(Node::getId).collectList().block();
+
+        Page<Node> first = nodes.findAllByOrganisationId(organisation, null, null, PageRequest.of(2, null)).block();
+        nodes.create(Node.createNew(UUID.randomUUID(), organisation, "ASSET", UUID.randomUUID(), "sw", Map.of(), EXECUTOR)).block();
+        Page<Node> second = nodes.findAllByOrganisationId(organisation, null, null, PageRequest.of(2, first.next())).block();
+        Page<Node> last = nodes.findAllByOrganisationId(organisation, null, null, PageRequest.of(2, second.next())).block();
+
+        List<UUID> read = Stream.of(first, second, last).flatMap(part -> part.items().stream()).map(Node::getId).toList();
+        assertEquals(stored.reversed(), read);
+        assertNull(last.next());
+    }
+
+    @Test
+    @DisplayName("the list comes in parts, newest first: what is created in between repeats nothing and leaves nothing out")
+    void edgesInParts() {
+        UUID organisation = UUID.randomUUID();
+        List<UUID> stored = Flux.range(0, 5).delayElements(Duration.ofMillis(5)).concatMap(i -> edges.create(Edge.createNew(UUID.randomUUID(), organisation, "DEPENDS_ON", UUID.randomUUID(), UUID.randomUUID(), EXECUTOR))).map(Edge::getId).collectList().block();
+
+        Page<Edge> first = edges.findAllByOrganisationId(organisation, null, null, null, PageRequest.of(2, null)).block();
+        edges.create(Edge.createNew(UUID.randomUUID(), organisation, "DEPENDS_ON", UUID.randomUUID(), UUID.randomUUID(), EXECUTOR)).block();
+        Page<Edge> second = edges.findAllByOrganisationId(organisation, null, null, null, PageRequest.of(2, first.next())).block();
+        Page<Edge> last = edges.findAllByOrganisationId(organisation, null, null, null, PageRequest.of(2, second.next())).block();
+
+        List<UUID> read = Stream.of(first, second, last).flatMap(part -> part.items().stream()).map(Edge::getId).toList();
+        assertEquals(stored.reversed(), read);
+        assertNull(last.next());
     }
 }

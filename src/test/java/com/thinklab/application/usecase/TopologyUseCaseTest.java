@@ -17,6 +17,8 @@ import com.thinklab.domain.port.GraphTraversalPort.TraversalResult;
 import com.thinklab.domain.repository.EdgeRepository;
 import com.thinklab.domain.repository.NodeRepository;
 import com.thinklab.kit.domain.HashServicePort;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -99,12 +101,12 @@ class TopologyUseCaseTest {
     @Test
     @DisplayName("Retrieve nodes: forwards tenant, type and status filters")
     void retrieveNodes() {
-        when(nodeRepository.findAllByOrganisationId(organisationId, "ASSET", ElementStatus.ACTIVE)).thenReturn(Flux.just(source));
-        when(nodeRepository.findAllByOrganisationId(organisationId, null, null)).thenReturn(Flux.empty());
+        when(nodeRepository.findAllByOrganisationId(organisationId, "ASSET", ElementStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(source), null)));
+        when(nodeRepository.findAllByOrganisationId(organisationId, null, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(), null)));
         RetrieveNodesUseCase useCase = new RetrieveNodesUseCase(nodeRepository);
 
-        StepVerifier.create(useCase.execute(organisationId, "ASSET", ElementStatus.ACTIVE)).expectNextCount(1).verifyComplete();
-        StepVerifier.create(useCase.execute(organisationId, null, null)).verifyComplete();
+        StepVerifier.create(useCase.execute(organisationId, "ASSET", ElementStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(useCase.execute(organisationId, null, null, PageRequest.first()).flatMapIterable(Page::items)).verifyComplete();
     }
 
     @Test
@@ -235,12 +237,12 @@ class TopologyUseCaseTest {
     @Test
     @DisplayName("Retrieve edges: forwards tenant, type, node and status filters")
     void retrieveEdges() {
-        when(edgeRepository.findAllByOrganisationId(organisationId, "DEPENDS_ON", source.getId(), ElementStatus.ACTIVE)).thenReturn(Flux.just(edge));
-        when(edgeRepository.findAllByOrganisationId(organisationId, null, null, null)).thenReturn(Flux.empty());
+        when(edgeRepository.findAllByOrganisationId(organisationId, "DEPENDS_ON", source.getId(), ElementStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(edge), null)));
+        when(edgeRepository.findAllByOrganisationId(organisationId, null, null, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(), null)));
         RetrieveEdgesUseCase useCase = new RetrieveEdgesUseCase(edgeRepository);
 
-        StepVerifier.create(useCase.execute(organisationId, "DEPENDS_ON", source.getId(), ElementStatus.ACTIVE)).expectNextCount(1).verifyComplete();
-        StepVerifier.create(useCase.execute(organisationId, null, null, null)).verifyComplete();
+        StepVerifier.create(useCase.execute(organisationId, "DEPENDS_ON", source.getId(), ElementStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(useCase.execute(organisationId, null, null, null, PageRequest.first()).flatMapIterable(Page::items)).verifyComplete();
     }
 
     @Test

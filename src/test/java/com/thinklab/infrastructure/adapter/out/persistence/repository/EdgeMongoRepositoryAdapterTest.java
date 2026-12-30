@@ -17,6 +17,9 @@ import com.thinklab.domain.model.Edge;
 import com.thinklab.domain.model.ElementStatus;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.EdgeDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.EdgeDocument.EdgePersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.bson.BsonDocument;
 import org.bson.BsonObjectId;
 import org.bson.codecs.configuration.CodecRegistries;
@@ -39,6 +42,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Answers.RETURNS_SELF;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -67,7 +71,7 @@ class EdgeMongoRepositoryAdapterTest {
         when(mongoClient.getDatabase("topology_db")).thenReturn(mongoDatabase);
         when(mongoDatabase.getCollection("edges", EdgeDocument.class)).thenReturn(mongoCollection);
         when(mongoCollection.withCodecRegistry(any())).thenReturn(mongoCollection);
-        adapter = new EdgeMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017/topology_db");
+        adapter = new EdgeMongoRepositoryAdapter(new ServiceDatabase(mongoClient, "mongodb://localhost:27017/topology_db"));
         organisationId = UUID.randomUUID();
         edge = Edge.createNew(UUID.randomUUID(), organisationId, "DEPENDS_ON", UUID.randomUUID(), UUID.randomUUID(), "ops");
     }
@@ -81,7 +85,7 @@ class EdgeMongoRepositoryAdapterTest {
     }
 
     private void findReturning(Flux<EdgeDocument> documents) {
-        FindPublisher<EdgeDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<EdgeDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         doAnswer(invocation -> {
             org.reactivestreams.Subscriber<EdgeDocument> subscriber = invocation.getArgument(0);
@@ -125,7 +129,7 @@ class EdgeMongoRepositoryAdapterTest {
     @Test
     @DisplayName("findById maps the document back, or completes empty")
     void findById() {
-        FindPublisher<EdgeDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<EdgeDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         when(publisher.first()).thenReturn(Mono.just(EdgePersistenceMapper.toDocument(edge))).thenReturn(Mono.empty());
 
@@ -138,7 +142,7 @@ class EdgeMongoRepositoryAdapterTest {
     void findAllFilters() {
         findReturning(Flux.just(EdgePersistenceMapper.toDocument(edge)));
 
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, "DEPENDS_ON", edge.getSourceNodeId(), ElementStatus.ACTIVE))
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, "DEPENDS_ON", edge.getSourceNodeId(), ElementStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items))
                 .expectNextCount(1).verifyComplete();
 
         ArgumentCaptor<Bson> captor = ArgumentCaptor.forClass(Bson.class);
@@ -153,7 +157,7 @@ class EdgeMongoRepositoryAdapterTest {
     void findAllTenantOnly() {
         findReturning(Flux.empty());
 
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null, null, null)).verifyComplete();
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null, null, null, PageRequest.first()).flatMapIterable(Page::items)).verifyComplete();
 
         ArgumentCaptor<Bson> captor = ArgumentCaptor.forClass(Bson.class);
         verify(mongoCollection).find(captor.capture());
