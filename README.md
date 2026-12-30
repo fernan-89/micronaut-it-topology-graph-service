@@ -54,14 +54,14 @@ Retiring a Node does not cascade to its Edges: impact results only list ACTIVE N
 |---|---|
 | initiate (Node) | `POST /it-topology-graph/v1/initiate` |
 | retrieve (Node) | `GET /it-topology-graph/v1/{id}/retrieve` |
-| retrieve (Nodes, filters `nodeType`, `status`) | `GET /it-topology-graph/v1/retrieve` |
+| retrieve (Nodes, filters `nodeType`, `status`) | `GET /it-topology-graph/v1/retrieve`: comes in parts, newest first, 100 at a time and at most 500 with `limit`, the address of the next one in the `Link` header (kit ADR-018) |
 | update (Node) | `PUT /it-topology-graph/v1/{id}/update` |
 | control/retire, control/reactivate (Node) | `PUT /it-topology-graph/v1/{id}/control/{action}` |
 | audit-log/retrieve (Node) | `GET /it-topology-graph/v1/{id}/audit-log/retrieve` |
 | **blast-radius/retrieve** | `GET /it-topology-graph/v1/{id}/blast-radius/retrieve?maxHops=&direction=BOTH\|UPSTREAM\|DOWNSTREAM` |
 | initiate (Edge) | `POST /it-topology-graph/v1/edge/initiate` |
 | retrieve (Edge) | `GET /it-topology-graph/v1/edge/{id}/retrieve` |
-| retrieve (Edges, filters `relationshipType`, `nodeId`, `status`) | `GET /it-topology-graph/v1/edge/retrieve` |
+| retrieve (Edges, filters `relationshipType`, `nodeId`, `status`) | `GET /it-topology-graph/v1/edge/retrieve`: comes in parts, newest first, 100 at a time and at most 500 with `limit`, the address of the next one in the `Link` header (kit ADR-018) |
 | control/retire, control/reactivate (Edge) | `PUT /it-topology-graph/v1/edge/{id}/control/{action}` |
 | audit-log/retrieve (Edge) | `GET /it-topology-graph/v1/edge/{id}/audit-log/retrieve` |
 

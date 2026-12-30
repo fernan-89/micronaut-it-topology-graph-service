@@ -25,6 +25,7 @@ public class NodeIndexes implements DeclaredIndexes {
     @Override
     public List<IndexModel> indexes() {
         return List.of(
-                new IndexModel(Indexes.ascending("organisationId", "nodeType", "externalId"), new IndexOptions().name(NODE_KEY).unique(true)));
+                new IndexModel(Indexes.ascending("organisationId", "nodeType", "externalId"), new IndexOptions().name(NODE_KEY).unique(true)),
+                NodeMongoRepositoryAdapter.NEWEST_FIRST.index("organisationId"));
     }
 }

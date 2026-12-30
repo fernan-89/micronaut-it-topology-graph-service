@@ -30,6 +30,7 @@ public class EdgeIndexes implements DeclaredIndexes {
                 new IndexModel(Indexes.ascending("organisationId", "status", "sourceNodeId"),
                         new IndexOptions().name("organisationId_1_status_1_sourceNodeId_1")),
                 new IndexModel(Indexes.ascending("organisationId", "status", "targetNodeId"),
-                        new IndexOptions().name("organisationId_1_status_1_targetNodeId_1")));
+                        new IndexOptions().name("organisationId_1_status_1_targetNodeId_1")),
+                EdgeMongoRepositoryAdapter.NEWEST_FIRST.index("organisationId"));
     }
 }

@@ -23,6 +23,10 @@ import com.thinklab.domain.exception.EdgeNotFoundException;
 import com.thinklab.domain.exception.NodeNotFoundException;
 import com.thinklab.domain.model.ElementStatus;
 import com.thinklab.domain.model.TraversalDirection;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +35,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -110,11 +113,11 @@ class TopologyControllerTest {
     @Test
     @DisplayName("retrieveAll scopes by tenant and forwards filters")
     void retrieveAll() {
-        when(retrieveNodesUseCase.execute(organisationId, "ASSET", ElementStatus.ACTIVE)).thenReturn(Flux.just(node));
-        when(retrieveNodesUseCase.execute(organisationId, null, null)).thenReturn(Flux.just(node, node));
+        when(retrieveNodesUseCase.execute(organisationId, "ASSET", ElementStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(node), null)));
+        when(retrieveNodesUseCase.execute(organisationId, null, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(node, node), null)));
 
-        StepVerifier.create(controller.retrieveAll(organisationId.toString(), "ASSET", ElementStatus.ACTIVE)).expectNext(List.of(node)).verifyComplete();
-        StepVerifier.create(controller.retrieveAll(organisationId.toString(), null, null)).assertNext(l -> assertEquals(2, l.size())).verifyComplete();
+        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), organisationId.toString(), "ASSET", ElementStatus.ACTIVE, null, null).map(HttpResponse::body)).expectNext(List.of(node)).verifyComplete();
+        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), organisationId.toString(), null, null, null, null).map(HttpResponse::body)).assertNext(l -> assertEquals(2, l.size())).verifyComplete();
     }
 
     @Test
@@ -174,12 +177,12 @@ class TopologyControllerTest {
     @DisplayName("retrieveAllEdges scopes by tenant and forwards filters")
     void retrieveAllEdges() {
         UUID nodeId = UUID.randomUUID();
-        when(retrieveEdgesUseCase.execute(organisationId, "DEPENDS_ON", nodeId, ElementStatus.ACTIVE)).thenReturn(Flux.just(edge));
-        when(retrieveEdgesUseCase.execute(organisationId, null, null, null)).thenReturn(Flux.empty());
+        when(retrieveEdgesUseCase.execute(organisationId, "DEPENDS_ON", nodeId, ElementStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(edge), null)));
+        when(retrieveEdgesUseCase.execute(organisationId, null, null, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(), null)));
 
-        StepVerifier.create(controller.retrieveAllEdges(organisationId.toString(), "DEPENDS_ON", nodeId, ElementStatus.ACTIVE))
+        StepVerifier.create(controller.retrieveAllEdges(HttpRequest.GET("/"), organisationId.toString(), "DEPENDS_ON", nodeId, ElementStatus.ACTIVE, null, null).map(HttpResponse::body))
                 .expectNext(List.of(edge)).verifyComplete();
-        StepVerifier.create(controller.retrieveAllEdges(organisationId.toString(), null, null, null))
+        StepVerifier.create(controller.retrieveAllEdges(HttpRequest.GET("/"), organisationId.toString(), null, null, null, null, null).map(HttpResponse::body))
                 .assertNext(l -> assertEquals(0, l.size())).verifyComplete();
     }
 

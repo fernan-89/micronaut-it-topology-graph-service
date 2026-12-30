@@ -3,7 +3,8 @@ package com.thinklab.domain.repository;
 import com.thinklab.domain.model.AuditEntry;
 import com.thinklab.domain.model.Edge;
 import com.thinklab.domain.model.ElementStatus;
-import reactor.core.publisher.Flux;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
@@ -18,8 +19,9 @@ public interface EdgeRepository {
     /**
      * Tenant-scoped listing; every filter except the tenant is optional. {@code nodeId} matches an edge
      * on either endpoint.
+     * One part of the list, newest first, without the audit trail of each.
      */
-    Flux<Edge> findAllByOrganisationId(UUID organisationId, String relationshipType, UUID nodeId, ElementStatus status);
+    Mono<Page<Edge>> findAllByOrganisationId(UUID organisationId, String relationshipType, UUID nodeId, ElementStatus status, PageRequest part);
 
     Mono<Void> updateStatus(UUID id, ElementStatus status, AuditEntry auditEntry);
 }

@@ -13,13 +13,16 @@ import com.thinklab.domain.repository.EdgeRepository;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.AuditEntryDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.EdgeDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.EdgeDocument.EdgePersistenceMapper;
+import com.thinklab.kit.data.ListOrder;
 import com.thinklab.kit.data.MongoFailures;
+import com.thinklab.kit.data.MongoPages;
 import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import jakarta.inject.Singleton;
 import org.bson.conversions.Bson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -32,6 +35,7 @@ import java.util.UUID;
 public class EdgeMongoRepositoryAdapter implements EdgeRepository {
 
     static final String COLLECTION_NAME = "edges";
+    static final ListOrder<EdgeDocument> NEWEST_FIRST = ListOrder.descending("createdAt", EdgeDocument::getCreatedAt, EdgeDocument::getId);
     private static final Logger log = LoggerFactory.getLogger(EdgeMongoRepositoryAdapter.class);
     private static final String FIELD_ID = "_id";
 
@@ -61,7 +65,7 @@ public class EdgeMongoRepositoryAdapter implements EdgeRepository {
     }
 
     @Override
-    public Flux<Edge> findAllByOrganisationId(UUID organisationId, String relationshipType, UUID nodeId, ElementStatus status) {
+    public Mono<Page<Edge>> findAllByOrganisationId(UUID organisationId, String relationshipType, UUID nodeId, ElementStatus status, PageRequest part) {
         List<Bson> filters = new ArrayList<>();
         filters.add(Filters.eq("organisationId", organisationId));
         if (relationshipType != null) {
@@ -73,7 +77,7 @@ public class EdgeMongoRepositoryAdapter implements EdgeRepository {
         if (status != null) {
             filters.add(Filters.eq("status", status.name()));
         }
-        return Flux.from(getCollection().find(Filters.and(filters))).map(EdgePersistenceMapper::toDomain);
+        return MongoPages.read(getCollection(), Filters.and(filters), NEWEST_FIRST, part, "auditTrail").map(page -> page.map(EdgePersistenceMapper::toDomain));
     }
 
     @Override

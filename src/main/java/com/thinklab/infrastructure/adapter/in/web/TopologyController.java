@@ -21,7 +21,10 @@ import com.thinklab.application.usecase.RetrieveNodesUseCase;
 import com.thinklab.application.usecase.UpdateNodeUseCase;
 import com.thinklab.domain.model.ElementStatus;
 import com.thinklab.domain.model.TraversalDirection;
+import com.thinklab.kit.page.PageRequest;
+import com.thinklab.kit.web.PageResponse;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.annotation.Body;
 import io.micronaut.http.annotation.Controller;
@@ -112,13 +115,17 @@ public class TopologyController {
         return retrieveNodeUseCase.execute(id, UUID.fromString(tenantId)).map(HttpResponse::ok);
     }
 
+    /** Newest first, {@code limit} at a time (100, at most 500), with the next part in the {@code Link} header (kit ADR-018). */
     @Get("/retrieve")
-    public Mono<List<NodeResponse>> retrieveAll(
+    public Mono<HttpResponse<List<NodeResponse>>> retrieveAll(
+            HttpRequest<?> request,
             @Header(TENANT_HEADER) @NotBlank String tenantId,
             @QueryValue @Nullable String nodeType,
-            @QueryValue @Nullable ElementStatus status
+            @QueryValue @Nullable ElementStatus status,
+            @QueryValue @Nullable Integer limit,
+            @QueryValue @Nullable String cursor
     ) {
-        return Mono.defer(() -> retrieveNodesUseCase.execute(UUID.fromString(tenantId), nodeType, status).collectList());
+        return Mono.defer(() -> retrieveNodesUseCase.execute(UUID.fromString(tenantId), nodeType, status, PageRequest.of(limit, cursor))).map(page -> PageResponse.of(request, page));
     }
 
     @Put("/{id}/update")
@@ -175,14 +182,18 @@ public class TopologyController {
         return retrieveEdgeUseCase.execute(id, UUID.fromString(tenantId)).map(HttpResponse::ok);
     }
 
+    /** Newest first, {@code limit} at a time (100, at most 500), with the next part in the {@code Link} header (kit ADR-018). */
     @Get("/edge/retrieve")
-    public Mono<List<EdgeResponse>> retrieveAllEdges(
+    public Mono<HttpResponse<List<EdgeResponse>>> retrieveAllEdges(
+            HttpRequest<?> request,
             @Header(TENANT_HEADER) @NotBlank String tenantId,
             @QueryValue @Nullable String relationshipType,
             @QueryValue @Nullable UUID nodeId,
-            @QueryValue @Nullable ElementStatus status
+            @QueryValue @Nullable ElementStatus status,
+            @QueryValue @Nullable Integer limit,
+            @QueryValue @Nullable String cursor
     ) {
-        return Mono.defer(() -> retrieveEdgesUseCase.execute(UUID.fromString(tenantId), relationshipType, nodeId, status).collectList());
+        return Mono.defer(() -> retrieveEdgesUseCase.execute(UUID.fromString(tenantId), relationshipType, nodeId, status, PageRequest.of(limit, cursor))).map(page -> PageResponse.of(request, page));
     }
 
     @Put("/edge/{id}/control/retire")

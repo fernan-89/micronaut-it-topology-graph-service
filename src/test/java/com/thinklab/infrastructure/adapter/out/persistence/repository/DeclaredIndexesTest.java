@@ -23,7 +23,7 @@ class DeclaredIndexesTest {
         NodeIndexes declared = new NodeIndexes();
 
         assertEquals(NodeMongoRepositoryAdapter.COLLECTION_NAME, declared.collection());
-        assertEquals(List.of("organisationId_1_nodeType_1_externalId_1"), names(declared, index -> true));
+        assertEquals(List.of("organisationId_1_nodeType_1_externalId_1", "organisationId_1_createdAt_-1__id_-1"), names(declared, index -> true));
         assertEquals(List.of("organisationId_1_nodeType_1_externalId_1"), names(declared, index -> index.getOptions().isUnique()));
     }
 
@@ -33,7 +33,7 @@ class DeclaredIndexesTest {
         EdgeIndexes declared = new EdgeIndexes();
 
         assertEquals(EdgeMongoRepositoryAdapter.COLLECTION_NAME, declared.collection());
-        assertEquals(List.of("organisationId_1_relationshipType_1_sourceNodeId_1_targetNodeId_1", "organisationId_1_status_1_sourceNodeId_1", "organisationId_1_status_1_targetNodeId_1"), names(declared, index -> true));
+        assertEquals(List.of("organisationId_1_relationshipType_1_sourceNodeId_1_targetNodeId_1", "organisationId_1_status_1_sourceNodeId_1", "organisationId_1_status_1_targetNodeId_1", "organisationId_1_createdAt_-1__id_-1"), names(declared, index -> true));
         assertEquals(List.of("organisationId_1_relationshipType_1_sourceNodeId_1_targetNodeId_1"), names(declared, index -> index.getOptions().isUnique()));
     }
 }
