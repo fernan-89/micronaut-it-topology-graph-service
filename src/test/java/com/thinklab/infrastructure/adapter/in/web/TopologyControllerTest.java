@@ -113,11 +113,11 @@ class TopologyControllerTest {
     @Test
     @DisplayName("retrieveAll scopes by tenant and forwards filters")
     void retrieveAll() {
-        when(retrieveNodesUseCase.execute(organisationId, "ASSET", ElementStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(node), null)));
-        when(retrieveNodesUseCase.execute(organisationId, null, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(node, node), null)));
+        when(retrieveNodesUseCase.execute(organisationId, "ASSET", id, ElementStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(node), null)));
+        when(retrieveNodesUseCase.execute(organisationId, null, null, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(node, node), null)));
 
-        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), organisationId.toString(), "ASSET", ElementStatus.ACTIVE, null, null).map(HttpResponse::body)).expectNext(List.of(node)).verifyComplete();
-        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), organisationId.toString(), null, null, null, null).map(HttpResponse::body)).assertNext(l -> assertEquals(2, l.size())).verifyComplete();
+        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), organisationId.toString(), "ASSET", id, ElementStatus.ACTIVE, null, null).map(HttpResponse::body)).expectNext(List.of(node)).verifyComplete();
+        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), organisationId.toString(), null, null, null, null, null).map(HttpResponse::body)).assertNext(l -> assertEquals(2, l.size())).verifyComplete();
     }
 
     @Test

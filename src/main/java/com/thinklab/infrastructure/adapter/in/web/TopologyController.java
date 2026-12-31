@@ -121,11 +121,12 @@ public class TopologyController {
             HttpRequest<?> request,
             @Header(TENANT_HEADER) @NotBlank String tenantId,
             @QueryValue @Nullable String nodeType,
+            @QueryValue @Nullable UUID externalId,
             @QueryValue @Nullable ElementStatus status,
             @QueryValue @Nullable Integer limit,
             @QueryValue @Nullable String cursor
     ) {
-        return Mono.defer(() -> retrieveNodesUseCase.execute(UUID.fromString(tenantId), nodeType, status, PageRequest.of(limit, cursor))).map(page -> PageResponse.of(request, page));
+        return Mono.defer(() -> retrieveNodesUseCase.execute(UUID.fromString(tenantId), nodeType, externalId, status, PageRequest.of(limit, cursor))).map(page -> PageResponse.of(request, page));
     }
 
     @Put("/{id}/update")

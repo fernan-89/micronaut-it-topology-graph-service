@@ -23,10 +23,10 @@ public interface NodeRepository {
     Mono<Node> findById(UUID id, UUID organisationId);
 
     /**
-     * Tenant-scoped listing; {@code nodeType} and {@code status} are optional filters.
+     * Tenant-scoped listing; {@code nodeType}, {@code externalId} (the id of the thing in its own registry) and {@code status} are optional filters.
      * One part of the list, newest first, without the audit trail of each.
      */
-    Mono<Page<Node>> findAllByOrganisationId(UUID organisationId, String nodeType, ElementStatus status, PageRequest part);
+    Mono<Page<Node>> findAllByOrganisationId(UUID organisationId, String nodeType, UUID externalId, ElementStatus status, PageRequest part);
 
     /** Tenant-scoped, ACTIVE-only lookup of the nodes reached by a traversal. */
     Flux<Node> findActiveByOrganisationIdAndIds(UUID organisationId, Collection<UUID> ids);

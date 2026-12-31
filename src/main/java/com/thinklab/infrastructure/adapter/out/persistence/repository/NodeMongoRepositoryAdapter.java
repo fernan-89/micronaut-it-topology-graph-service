@@ -73,11 +73,14 @@ public class NodeMongoRepositoryAdapter implements NodeRepository {
     }
 
     @Override
-    public Mono<Page<Node>> findAllByOrganisationId(UUID organisationId, String nodeType, ElementStatus status, PageRequest part) {
+    public Mono<Page<Node>> findAllByOrganisationId(UUID organisationId, String nodeType, UUID externalId, ElementStatus status, PageRequest part) {
         List<Bson> filters = new ArrayList<>();
         filters.add(Filters.eq(FIELD_ORGANISATION, organisationId));
         if (nodeType != null) {
             filters.add(Filters.eq("nodeType", nodeType));
+        }
+        if (externalId != null) {
+            filters.add(Filters.eq("externalId", externalId));
         }
         if (status != null) {
             filters.add(Filters.eq(FIELD_STATUS, status.name()));

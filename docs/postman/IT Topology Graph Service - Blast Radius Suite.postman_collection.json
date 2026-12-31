@@ -844,6 +844,47 @@
           }
         },
         {
+          "name": "17b. Retrieve The Node Of A Thing By The Id It Has In Its Own Registry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('only the node of that thing', () => pm.expect(pm.response.json().map(n => n.id)).to.eql([pm.environment.get('appId')]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/it-topology-graph/v1/retrieve?externalId={{extApp}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "it-topology-graph",
+                "v1",
+                "retrieve"
+              ],
+              "query": [
+                {
+                  "key": "externalId",
+                  "value": "{{extApp}}"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "18. Retrieve Edge By ID",
           "event": [
             {

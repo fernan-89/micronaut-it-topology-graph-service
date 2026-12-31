@@ -26,6 +26,8 @@ public class NodeIndexes implements DeclaredIndexes {
     public List<IndexModel> indexes() {
         return List.of(
                 new IndexModel(Indexes.ascending("organisationId", "nodeType", "externalId"), new IndexOptions().name(NODE_KEY).unique(true)),
+                // Whoever has the id of an asset does not know the type its node was given, which is what the index above starts with.
+                new IndexModel(Indexes.ascending("organisationId", "externalId"), new IndexOptions().name("organisationId_1_externalId_1")),
                 NodeMongoRepositoryAdapter.NEWEST_FIRST.index("organisationId"));
     }
 }

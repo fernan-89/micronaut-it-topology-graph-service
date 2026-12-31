@@ -101,12 +101,12 @@ class TopologyUseCaseTest {
     @Test
     @DisplayName("Retrieve nodes: forwards tenant, type and status filters")
     void retrieveNodes() {
-        when(nodeRepository.findAllByOrganisationId(organisationId, "ASSET", ElementStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(source), null)));
-        when(nodeRepository.findAllByOrganisationId(organisationId, null, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(), null)));
+        when(nodeRepository.findAllByOrganisationId(organisationId, "ASSET", source.getExternalId(), ElementStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(source), null)));
+        when(nodeRepository.findAllByOrganisationId(organisationId, null, null, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(), null)));
         RetrieveNodesUseCase useCase = new RetrieveNodesUseCase(nodeRepository);
 
-        StepVerifier.create(useCase.execute(organisationId, "ASSET", ElementStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
-        StepVerifier.create(useCase.execute(organisationId, null, null, PageRequest.first()).flatMapIterable(Page::items)).verifyComplete();
+        StepVerifier.create(useCase.execute(organisationId, "ASSET", source.getExternalId(), ElementStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(useCase.execute(organisationId, null, null, null, PageRequest.first()).flatMapIterable(Page::items)).verifyComplete();
     }
 
     @Test
